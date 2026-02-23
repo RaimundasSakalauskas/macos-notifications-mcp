@@ -44,8 +44,13 @@ class NotificationServer: NSObject, NSApplicationDelegate, UNUserNotificationCen
             case .mcp:
                 await startMCPServer()
             case .notify(let title, let body, let sound):
-                UNUserNotificationCenter.current().delegate = self
+                let center = UNUserNotificationCenter.current()
+                center.delegate = self
                 do {
+                    let granted = try await center.requestAuthorization(options: [.alert, .sound])
+                    if !granted {
+                        fputs("Warning: Notification permission denied\n", stderr)
+                    }
                     try await Self.sendNotification(title: title, subtitle: nil, body: body, sound: sound)
                     try await Task.sleep(for: .seconds(1))
                 } catch {
